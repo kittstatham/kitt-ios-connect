@@ -4,12 +4,18 @@
 
 **给 AI 用的 iOS 真机连接与保活 Skill：一键体检配对、开发者模式与签名状态，拉起 WDA 8100 端口转发并输出结构化 JSON 回执，开箱即用。**
 
-[![Version](https://img.shields.io/badge/version-v1.0.0-1d4ed8?style=flat-square)](./SKILL.md)
+[![Version](https://img.shields.io/badge/version-v1.0.1-1d4ed8?style=flat-square)](./SKILL.md)
+[![Platform](https://img.shields.io/badge/platform-macOS%20only-475569?style=flat-square)](./references/setup.md)
 [![Runtime](https://img.shields.io/badge/python-%E2%89%A53.9-0f2a52?style=flat-square)](./scripts/ios_connect.py)
 [![Dependencies](https://img.shields.io/badge/external%20dependencies-0-059669?style=flat-square)](./scripts/ios_connect.py)
 [![License](https://img.shields.io/badge/license-MIT-3b82f6?style=flat-square)](./LICENSE)
 
 </div>
+
+> **使用前提（必读）**
+> - **仅支持 macOS**（Windows / Linux 会直接提示 `unsupported_os`），且需要提前准备好 **完整版 Xcode、Node.js/`go-ios`、Apple 签名证书与 `WebDriverAgent` 工程**。
+> - **只负责“连”，不负责“操”**：本 Skill 只打通 `127.0.0.1:8100` 通道，不包含点击、滑动、截图等 App 操作能力。
+> - 首次使用请先照着 **[首次 0→1 准备清单](./references/setup.md)** 配一遍环境；免费个人 Apple ID 证书每 **7 天**过期一次，需在 Xcode 重新 `Product → Test` 续签。
 
 ---
 
@@ -50,10 +56,10 @@ flowchart LR
 | 命令 | 适用场景 | 核心行为 |
 |---|---|---|
 | `status --json` | 日常任务前快速确认通道 | 请求 `http://127.0.0.1:8100/status` 并返回是否 ready |
-| `doctor --json` | 首次接入新机、续签或排障 | 全量只读体检宿主机 Xcode、证书、`go-ios`、真机与端口转发 |
-| `ensure --json` | 上层自动化任务启动前保活 | 未就绪时自动拉起 `ios forward 8100 8100` 并重试探活 |
+| `doctor` / `doctor --json` | 首次接入新机、续签或排障 | 全量只读体检宿主机（含非 macOS / Command Line Tools / npm 检测）、证书、`go-ios`、真机与按 UDID 匹配的端口转发；不加 `--json` 输出可读中文摘要 |
+| `ensure` / `ensure --json` | 上层自动化任务启动前保活 | 未就绪时自动拉起 `ios forward 8100 8100 --udid=<UDID>` 并重试探活；若转发进程秒退或超时则透出日志路径与尾部报错 |
 
-日常串联自动化任务时，默认先执行 `ensure --json`；若返回未就绪，再运行 `doctor --json` 并对照 [references/troubleshooting.md](./references/troubleshooting.md) 处理。
+日常串联自动化任务时，默认先执行 `ensure --json`；若返回未就绪，再运行 `doctor`（或 `doctor --json`）并对照 [references/setup.md](./references/setup.md) 与 [references/troubleshooting.md](./references/troubleshooting.md) 处理。
 
 ---
 
@@ -99,8 +105,17 @@ kitt-ios-connect/
 ├── scripts/
 │   └── ios_connect.py             # 零依赖 Python 脚本（status / doctor / ensure）
 └── references/
+    ├── setup.md                   # 首次 0→1 准备清单（Xcode / go-ios / WDA / 签名与 Bundle ID）
     └── troubleshooting.md         # 常见开发者模式、签名与钥匙串故障手册
 ```
+
+---
+
+## 分享给团队 / 同事前的注意事项
+
+- **系统与权限**：仅限 macOS；受限办公网或无管理员权限时，`npm install -g`、拉取 `WebDriverAgent` 源码或下载 Xcode iOS Platform Support 可能需要代理或 IT 协助。
+- **合规提醒**：在公司电脑或部门共用测试机上登录 Apple ID / 安装自签 `WebDriverAgentRunner` 前，请确认符合公司终端安全与 MDM 规定，勿共用私人 Team 签名配置。
+- **能力边界**：本 Skill 只负责把 `127.0.0.1:8100` 跑通，若同事需要“让 AI 帮我点手机/截图”，请搭配上层真机操作 Skill 一起使用。
 
 ---
 
